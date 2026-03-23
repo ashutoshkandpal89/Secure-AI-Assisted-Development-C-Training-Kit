@@ -1,0 +1,118 @@
+name: SecureNotes Secure CI/CD
+
+# ============================================================
+# SECRETS REQUIRED BEFORE THIS PIPELINE WILL WORK:
+#
+# Required (add to: GitHub repo → Settings → Secrets → Actions):
+#   AZURE_WEBAPP_PUBLISH_PROFILE
+#     → Download from: Azure Portal → App Service → Overview → Get publish profile
+#     → Paste the entire XML content as the secret value
+#
+# Optional:
+#   SEMGREP_APP_TOKEN
+#     → Get from: semgrep.dev → Settings → Tokens
+#     → Enables Semgrep dashboard — pipeline works without it
+#
+# Required env variables (update the env: block below):
+#   APP_NAME: your Azure Web App name (e.g. securenotes-yourname)
+# ============================================================
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+env:
+  APP_NAME:       securenotes-YOURNAME    # TODO: update to your Azure Web App name
+  DOTNET_VERSION: "8.0.x"
+  PROJECT_PATH:   src/SecureNotes.Api/SecureNotes.Api.csproj
+  TEST_PATH:      tests/SecureNotes.Tests/SecureNotes.Tests.csproj
+
+jobs:
+
+  # ── JOB: BUILD, SCAN & DEPLOY ─────────────────────────────────────────────
+  build-and-secure:
+    name: Build, Scan & Deploy
+    runs-on: ubuntu-latest
+
+    steps:
+
+      # ── Checkout ─────────────────────────────────────────────
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # ── .NET Setup ───────────────────────────────────────────
+      - name: Setup .NET ${{ env.DOTNET_VERSION }}
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      # ── Stage 1: Restore & Build ─────────────────────────────
+      - name: Restore dependencies
+        # TODO: Add run command for dotnet restore on ${{ env.PROJECT_PATH }}
+        # YOUR COPILOT PROMPT: "Add a dotnet restore step for the project at ${{ env.PROJECT_PATH }}"
+
+      - name: Build (Release)
+        # TODO: Add run command for dotnet build --configuration Release --no-restore
+        # YOUR COPILOT PROMPT: "Add dotnet build step in Release config, no-restore flag"
+
+      # ── Stage 2: Unit Tests ──────────────────────────────────
+      - name: Run unit tests
+        # TODO: Add run command for dotnet test on ${{ env.TEST_PATH }} --no-build --verbosity normal
+        # YOUR COPILOT PROMPT: "Add dotnet test step, no-build, normal verbosity"
+
+      # ── Stage 3: Semgrep SAST (SECURITY GATE) ───────────────
+      # Fails pipeline on ERROR severity findings.
+      # ERROR = Critical/High — must be fixed before deploy is allowed.
+      - name: Semgrep SAST scan
+        # TODO: Add semgrep/semgrep-action@v1 with config: auto
+        # YOUR COPILOT PROMPT:
+        # "Add a Semgrep SAST step using semgrep/semgrep-action@v1 with config: auto.
+        #  Include SEMGREP_APP_TOKEN from secrets (optional)."
+
+      # ── Stage 4: OWASP Dependency Check (SECURITY GATE) ─────
+      # Fails pipeline if any package has CVSS score >= 7 (High/Critical).
+      - name: OWASP Dependency Check
+        # TODO: Add dependency-check/Dependency-Check_Action@main
+        # project: SecureNotes, path: ., format: HTML, args: --failOnCVSS 7
+        # YOUR COPILOT PROMPT:
+        # "Add OWASP Dependency-Check step using dependency-check/Dependency-Check_Action@main.
+        #  Project name: SecureNotes. Fail on CVSS 7 or above."
+
+      - name: Upload Dependency Check report
+        # TODO: Upload reports/ directory as artifact "dependency-check-report"
+        # Use: actions/upload-artifact@v4, if: always()
+        if: always()
+
+      # ── Stage 5: Publish ─────────────────────────────────────
+      - name: Publish release artifact
+        # TODO: Add dotnet publish for ${{ env.PROJECT_PATH }}
+        # --configuration Release -o ./publish
+        # YOUR COPILOT PROMPT: "Add dotnet publish step, Release config, output to ./publish"
+
+      # ── Stage 6: Deploy to Azure App Service ─────────────────
+      # Only deploys on push to main — not on pull requests.
+      - name: Deploy to Azure App Service
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        # TODO: Add azure/webapps-deploy@v3
+        # app-name: ${{ env.APP_NAME }}
+        # publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+        # package: ./publish
+        # YOUR COPILOT PROMPT:
+        # "Add azure/webapps-deploy@v3 step. Use APP_NAME from env, publish profile from secrets,
+        #  package from ./publish. Only run on push to main."
+
+      # ── Stage 7: Smoke Test ───────────────────────────────────
+      # Verifies the app is live and responding after deploy.
+      # Fails the pipeline if the health endpoint is not 200.
+      - name: Smoke test — verify /health returns 200
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        # TODO: Add run block that:
+        # 1. Waits 30 seconds for the app to start
+        # 2. Calls curl --fail --retry 3 https://${{ env.APP_NAME }}.azurewebsites.net/health
+        # YOUR COPILOT PROMPT:
+        # "Add a smoke test step that waits 30 seconds then uses curl --fail to check
+        #  https://${{ env.APP_NAME }}.azurewebsites.net/health. Retry 3 times."

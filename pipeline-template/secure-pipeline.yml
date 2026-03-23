@@ -1,0 +1,117 @@
+# ============================================================
+# SecureNotes — Secure CI/CD Pipeline
+# ============================================================
+# Session 6: Copy this file to .github/workflows/secure-pipeline.yml
+# Update APP_NAME to your Azure App Service name.
+#
+# Pipeline stages:
+#   1. Build          — dotnet build (compile gate)
+#   2. Test           — dotnet test  (regression gate)
+#   3. Semgrep SAST   — code security scan (SECURITY GATE)
+#   4. OWASP Dep Check— known CVE scan     (SECURITY GATE)
+#   5. Publish        — dotnet publish release artifact
+#   6. Deploy         — Azure App Service deploy (main branch only)
+#   7. Smoke Test     — curl /health post-deploy (live gate)
+# ============================================================
+
+name: SecureNotes CI/CD
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+env:
+  APP_NAME:        securenotes-YOURNAME        # TODO: update this
+  DOTNET_VERSION:  "8.0.x"
+  DOTNET_PROJECT:  src/SecureNotes.Api/SecureNotes.Api.csproj
+
+jobs:
+  build-and-secure:
+    name: Build, Scan & Deploy
+    runs-on: ubuntu-latest
+
+    steps:
+
+      # ── Checkout ─────────────────────────────────────────────
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # ── .NET Setup ───────────────────────────────────────────
+      - name: Setup .NET ${{ env.DOTNET_VERSION }}
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      # ── Stage 1: Build ───────────────────────────────────────
+      - name: Restore dependencies
+        run: dotnet restore ${{ env.DOTNET_PROJECT }}
+
+      - name: Build (Release)
+        run: dotnet build ${{ env.DOTNET_PROJECT }} --configuration Release --no-restore
+
+      # ── Stage 2: Test ────────────────────────────────────────
+      - name: Run unit tests
+        run: dotnet test tests/SecureNotes.Tests/SecureNotes.Tests.csproj --no-build --verbosity normal
+
+      # ── Stage 3: Semgrep SAST (SECURITY GATE) ───────────────
+      # Fails pipeline on ERROR severity findings.
+      # ERROR = Critical/High severity — must fix before deploy.
+      - name: Semgrep SAST scan
+        uses: semgrep/semgrep-action@v1
+        with:
+          config: auto
+        env:
+          SEMGREP_APP_TOKEN: ${{ secrets.SEMGREP_APP_TOKEN }}  # optional — for dashboard
+
+      # ── Stage 4: OWASP Dependency Check (SECURITY GATE) ─────
+      # Fails pipeline if any package has CVSS score >= 7 (High/Critical).
+      - name: OWASP Dependency Check
+        uses: dependency-check/Dependency-Check_Action@main
+        with:
+          project:  SecureNotes
+          path:     .
+          format:   HTML
+          args:     >-
+            --failOnCVSS 7
+            --enableRetired
+        env:
+          JAVA_HOME: /opt/jdk/jdk-11.0.1+13
+
+      - name: Upload Dependency Check report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependency-check-report
+          path: reports/
+
+      # ── Stage 5: Publish ─────────────────────────────────────
+      - name: Publish release artifact
+        run: dotnet publish ${{ env.DOTNET_PROJECT }} --configuration Release -o ./publish
+
+      # ── Stage 6: Deploy to Azure App Service ─────────────────
+      # Only deploys on pushes to main — not on PRs.
+      - name: Deploy to Azure App Service
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name:        ${{ env.APP_NAME }}
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package:         ./publish
+
+      # ── Stage 7: Smoke Test ───────────────────────────────────
+      # Verifies the app is live and responding after deploy.
+      # curl --fail returns non-zero exit code on HTTP errors.
+      - name: Smoke test — verify /health returns 200
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: |
+          echo "Waiting 30s for app to start..."
+          sleep 30
+          echo "Testing https://${{ env.APP_NAME }}.azurewebsites.net/health"
+          curl --fail --retry 3 --retry-delay 10 \
+               https://${{ env.APP_NAME }}.azurewebsites.net/health
+          echo ""
+          echo "✓ App is live and healthy."

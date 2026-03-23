@@ -1,0 +1,43 @@
+semgrep scan --config=auto src/
+Semgrep 1.x — pre-run output for offline use (Session 5 fallback)
+===================================================================
+
+Scanning 6 files...
+
+  src/SecureNotes.Api/Utils/NoteSerializer.cs
+  ❯❯❱ csharp.lang.security.binaryformatter.binaryformatter
+          BinaryFormatter is insecure — it can execute arbitrary code during deserialization.
+          Replace with System.Text.Json.JsonSerializer or another safe serializer.
+          Details: https://learn.microsoft.com/en-us/dotnet/standard/serialization/binaryformatter-security-guide
+          Severity: ERROR
+          Lines 42-44:
+            var formatter = new BinaryFormatter();
+            formatter.Serialize(stream, data);
+
+  src/SecureNotes.Api/Controllers/NotesController.cs
+  ❯❯❱ csharp.lang.security.hardcoded-literal-in-logger
+          Potential sensitive data in log statement: note.Body may contain user content.
+          Avoid logging user-supplied content.
+          Severity: WARNING
+          Line 116:
+            _logger.LogInformation("Note deleted. Id: {Id}, Title: {Title}, Body: {Body}", note.Id, note.Title, note.Body);
+
+  src/SecureNotes.Api/appsettings.json
+  ❯❯❱ generic.secrets.security.detected-hardcoded-password
+          Hard-coded password detected in configuration file.
+          Severity: ERROR
+          Line 14:
+            "Secret": "TRAINING-HARDCODED-SECRET-CHANGE-ME-IN-SESSION-3"
+
+───────────────────────────────────────────────────────────────────
+
+Summary:
+  2 ERROR findings (block deploy in pipeline)
+  1 WARNING finding (fix in current sprint)
+
+Findings to fix in Session 5:
+  1. Replace BinaryFormatter in NoteSerializer.cs  → Gap 6
+  2. Remove hardcoded JWT secret from appsettings  → Gap 2 (fixed in Session 3)
+  3. Fix the logging statement in DeleteNote        → Logging gap
+
+Run: semgrep --config=auto src/ on your own repo to see live findings.

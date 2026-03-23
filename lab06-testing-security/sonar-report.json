@@ -1,0 +1,124 @@
+{
+  "projectKey": "securenotes-api",
+  "projectName": "SecureNotes API",
+  "analysisDate": "2026-03-24T09:00:00Z",
+  "qualityGate": {
+    "status": "FAILED",
+    "conditions": [
+      { "metric": "security_rating",        "operator": "GREATER_THAN", "value": "1", "status": "FAILED",  "actualValue": "5" },
+      { "metric": "reliability_rating",     "operator": "GREATER_THAN", "value": "1", "status": "FAILED",  "actualValue": "3" },
+      { "metric": "coverage",               "operator": "LESS_THAN",    "value": "80", "status": "FAILED", "actualValue": "34.2" },
+      { "metric": "duplicated_lines_density","operator": "GREATER_THAN","value": "3",  "status": "OK",     "actualValue": "1.8" }
+    ]
+  },
+  "measures": {
+    "security_rating":         "5 (E)",
+    "reliability_rating":      "3 (C)",
+    "maintainability_rating":  "2 (B)",
+    "coverage":                "34.2%",
+    "lines_of_code":           847,
+    "bugs":                    3,
+    "vulnerabilities":         4,
+    "code_smells":             18,
+    "security_hotspots":       6
+  },
+  "issues": [
+    {
+      "key":      "ISSUE-001",
+      "rule":     "csharpsquid:S2077",
+      "severity": "CRITICAL",
+      "type":     "VULNERABILITY",
+      "component": "SecureNotes/Vulnerable/UserQueryService.cs",
+      "line":     47,
+      "message":  "Make sure that executing SQL queries is safe here. Noncompliant: string concatenation used to build SQL query.",
+      "effort":   "30min",
+      "debt":     "30min",
+      "tags":     ["cwe-89", "owasp-a3", "sql-injection"]
+    },
+    {
+      "key":      "ISSUE-002",
+      "rule":     "csharpsquid:S2068",
+      "severity": "CRITICAL",
+      "type":     "VULNERABILITY",
+      "component": "SecureNotes/Vulnerable/UserQueryService.cs",
+      "line":     21,
+      "message":  "Review this hard-coded password. Hard-coded credentials are a security risk.",
+      "effort":   "30min",
+      "debt":     "30min",
+      "tags":     ["cwe-259", "owasp-a2", "hardcoded-credentials"]
+    },
+    {
+      "key":      "ISSUE-003",
+      "rule":     "csharpsquid:S5135",
+      "severity": "CRITICAL",
+      "type":     "VULNERABILITY",
+      "component": "SecureNotes/Vulnerable/UserQueryService.cs",
+      "line":     80,
+      "message":  "Make sure deserializing objects from this untrusted source is safe. BinaryFormatter is deprecated and insecure.",
+      "effort":   "1h",
+      "debt":     "1h",
+      "tags":     ["cwe-502", "owasp-a8", "insecure-deserialization"]
+    },
+    {
+      "key":      "ISSUE-004",
+      "rule":     "csharpsquid:S2077",
+      "severity": "CRITICAL",
+      "type":     "VULNERABILITY",
+      "component": "SecureNotes/Vulnerable/UserQueryService.cs",
+      "line":     60,
+      "message":  "Make sure that executing SQL queries is safe here. Second SQL injection point.",
+      "effort":   "30min",
+      "debt":     "30min",
+      "tags":     ["cwe-89", "owasp-a3", "sql-injection"]
+    },
+    {
+      "key":      "ISSUE-005",
+      "rule":     "csharpsquid:S4507",
+      "severity": "MAJOR",
+      "type":     "VULNERABILITY",
+      "component": "SecureNotes/Vulnerable/UserQueryService.cs",
+      "line":     98,
+      "message":  "Make sure this file path is safe and cannot lead to path traversal attacks.",
+      "effort":   "30min",
+      "debt":     "30min",
+      "tags":     ["cwe-22", "owasp-a5", "path-traversal"]
+    },
+    {
+      "key":      "ISSUE-006",
+      "rule":     "csharpsquid:S2068",
+      "severity": "MAJOR",
+      "type":     "VULNERABILITY",
+      "component": "SecureNotes/Controllers/NotesController.cs",
+      "line":     116,
+      "message":  "Make sure this log message does not contain sensitive data. Password and secrets detected.",
+      "effort":   "15min",
+      "debt":     "15min",
+      "tags":     ["cwe-532", "owasp-a9", "sensitive-logging"]
+    },
+    {
+      "key":      "ISSUE-007",
+      "rule":     "csharpsquid:S112",
+      "severity": "MAJOR",
+      "type":     "BUG",
+      "component": "SecureNotes/Controllers/NotesController.cs",
+      "line":     43,
+      "message":  "Define and throw a dedicated exception instead of using a generic exception type.",
+      "effort":   "20min",
+      "debt":     "20min",
+      "tags":     ["error-handling"]
+    },
+    {
+      "key":      "ISSUE-008",
+      "rule":     "csharpsquid:S1144",
+      "severity": "MINOR",
+      "type":     "CODE_SMELL",
+      "component": "SecureNotes/Utils/NoteSerializer.cs",
+      "line":     55,
+      "message":  "Remove this unused private method 'ImportFromJson'.",
+      "effort":   "5min",
+      "debt":     "5min",
+      "tags":     ["unused-code"]
+    }
+  ],
+  "totalRemediationEffort": "3h 30min"
+}

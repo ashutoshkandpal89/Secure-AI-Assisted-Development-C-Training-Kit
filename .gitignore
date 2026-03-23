@@ -1,0 +1,50 @@
+## .NET / C# gitignore
+
+# Build output
+bin/
+obj/
+publish/
+*.user
+*.suo
+.vs/
+
+# User secrets — NEVER commit
+appsettings.Development.json
+secrets.json
+.env
+.env.*
+
+# Test results
+TestResults/
+coverage/
+*.trx
+*.coveragexml
+*.coverage
+
+# Rider / VS Code
+.idea/
+.vscode/
+*.DotSettings.user
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Azure publish profiles — contain credentials, NEVER commit
+*.PublishSettings
+*.pubxml.user
+
+# Semgrep results (generated — not committed)
+semgrep-results-live.txt
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+venv/
+.venv/
+
+# Node
+node_modules/
+npm-debug.log
