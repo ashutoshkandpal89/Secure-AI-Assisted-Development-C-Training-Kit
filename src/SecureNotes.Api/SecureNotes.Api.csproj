@@ -26,7 +26,7 @@
     <PackageReference Include="FluentValidation.AspNetCore" Version="11.3.0" />
 
     <!-- Logging / Telemetry -->
-    <PackageReference Include="Microsoft.ApplicationInsights.AspNetCore" Version="2.22.0" />
+    <PackageReference Include="Microsoft.ApplicationInsights.AspNetCore" Version="3.1.0" />
 
     <!-- Swagger -->
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.5.0" />
